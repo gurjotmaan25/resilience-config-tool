@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import useSWR from 'swr';
 import { ConfigMetadata } from '@/types/config';
+import { canEditDev, canEditProd, canDelete, canCreate, UserRole } from '@/lib/rbac';
 import Toast from './Toast';
 import LoadingSpinner from './LoadingSpinner';
 import ConfirmDialog from './ConfirmDialog';
@@ -29,12 +31,20 @@ const fetcher = async (url: string) => {
 };
 
 export default function ConfigList({ env, onEdit, onCompare, onDelete, onCreate }: ConfigListProps) {
+  const { data: session } = useSession();
+  const userRole = (session?.user?.role as UserRole) || 'viewer';
+
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newConfigName, setNewConfigName] = useState('');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
   const [deletingConfig, setDeletingConfig] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ show: boolean; configName: string }>({ show: false, configName: '' });
+
+  // Check permissions based on role and environment
+  const canEdit = env === 'dev' ? canEditDev(userRole) : canEditProd(userRole);
+  const canDeleteConfig = canDelete(userRole);
+  const canCreateConfig = canCreate(userRole);
 
   // Use SWR for data fetching with caching
   const { data, error, isLoading, mutate } = useSWR(
@@ -151,12 +161,14 @@ export default function ConfigList({ env, onEdit, onCompare, onDelete, onCreate 
           className="flex-1 px-4 py-2.5 bg-white border border-zinc-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-gushwork focus:border-gushwork shadow-sm w-full"
         />
         <div className="flex gap-3 sm:gap-4">
-          <button
-            onClick={handleCreateClick}
-            className="flex-1 sm:flex-none px-4 py-2 bg-linear-to-r from-gushwork to-gushwork-dark text-white rounded-lg font-medium hover:shadow-xl transition-all duration-200 shadow-lg cursor-pointer whitespace-nowrap"
-          >
-            Create New
-          </button>
+          {canCreateConfig && (
+            <button
+              onClick={handleCreateClick}
+              className="flex-1 sm:flex-none px-4 py-2 bg-linear-to-r from-gushwork to-gushwork-dark text-white rounded-lg font-medium hover:shadow-xl transition-all duration-200 shadow-lg cursor-pointer whitespace-nowrap"
+            >
+              Create New
+            </button>
+          )}
           <button
             onClick={() => mutate()}
             className="flex-1 sm:flex-none px-4 py-2 bg-linear-to-r from-zinc-600 to-zinc-700 text-white rounded-lg font-medium hover:from-zinc-700 hover:to-zinc-800 shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer whitespace-nowrap"
@@ -209,24 +221,28 @@ export default function ConfigList({ env, onEdit, onCompare, onDelete, onCreate 
                         <LoadingSpinner size="sm" />
                       ) : (
                         <>
-                          <button
-                            onClick={() => onEdit(config.name)}
-                            className="px-3 py-1.5 bg-linear-to-r from-gushwork to-gushwork-dark text-white text-sm rounded-lg font-medium hover:shadow-lg transition-all duration-200 shadow-md cursor-pointer"
-                          >
-                            Edit
-                          </button>
+                          {canEdit && (
+                            <button
+                              onClick={() => onEdit(config.name)}
+                              className="px-3 py-1.5 bg-linear-to-r from-gushwork to-gushwork-dark text-white text-sm rounded-lg font-medium hover:shadow-lg transition-all duration-200 shadow-md cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                          )}
                           <button
                             onClick={() => onCompare(config.name)}
                             className="px-3 py-1.5 bg-linear-to-r from-zinc-600 to-zinc-700 text-white text-sm rounded-lg font-medium hover:from-zinc-700 hover:to-zinc-800 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"
                           >
                             Compare
                           </button>
-                          <button
-                            onClick={() => handleDeleteClick(config.name)}
-                            className="px-3 py-1.5 bg-white border border-red-600 text-red-600 text-sm rounded-lg font-medium hover:bg-red-600 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"
-                          >
-                            Delete
-                          </button>
+                          {canDeleteConfig && (
+                            <button
+                              onClick={() => handleDeleteClick(config.name)}
+                              className="px-3 py-1.5 bg-white border border-red-600 text-red-600 text-sm rounded-lg font-medium hover:bg-red-600 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                          )}
                         </>
                       )}
                     </div>
