@@ -20,9 +20,9 @@ export async function GET(request: NextRequest) {
       orderBy: { email: 'asc' },
     });
 
-    const admins = users.filter(u => u.role === 'admin').map(u => u.email);
-    const developers = users.filter(u => u.role === 'developer').map(u => u.email);
-    const viewers = users.filter(u => u.role === 'viewer').map(u => u.email);
+    const admins = users.filter((u: { role: string; email: string }) => u.role === 'admin').map((u: { email: string }) => u.email);
+    const developers = users.filter((u: { role: string; email: string }) => u.role === 'developer').map((u: { email: string }) => u.email);
+    const viewers = users.filter((u: { role: string; email: string }) => u.role === 'viewer').map((u: { email: string }) => u.email);
     const allowedDomain = process.env.ALLOWED_DOMAIN || '';
 
     const config: AccessConfig = {
