@@ -1,0 +1,10 @@
+{
+  "admins": [
+    "gurjot.maan@gushwork.ai"
+  ],
+  "developers": [
+    "user@email.com"
+  ],
+  "viewers": [],
+  "allowedDomain": "gushwork.ai"
+}
